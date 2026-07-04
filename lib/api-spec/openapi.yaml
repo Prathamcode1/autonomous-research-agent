@@ -1,0 +1,163 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: research
+    description: Autonomous research agent operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /research:
+    post:
+      operationId: startResearch
+      tags: [research]
+      summary: Start a new research run
+      description: >-
+        Streams live agent status updates and the final structured research
+        summary as a server-sent events stream. Not consumed via generated
+        hooks — the frontend reads this with a raw fetch stream.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResearchInput"
+      responses:
+        "200":
+          description: Server-sent event stream of agent progress and the final result
+          content:
+            text/event-stream:
+              schema:
+                type: string
+  /research/history:
+    get:
+      operationId: listResearchHistory
+      tags: [research]
+      summary: List previous research runs
+      responses:
+        "200":
+          description: List of previous research runs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ResearchSummary"
+  /research/history/{id}:
+    get:
+      operationId: getResearchHistoryItem
+      tags: [research]
+      summary: Get a previous research run
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: The research run
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchResult"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteResearchHistoryItem
+      tags: [research]
+      summary: Delete a previous research run
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Not found
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    ResearchInput:
+      type: object
+      required:
+        - query
+      properties:
+        query:
+          type: string
+          minLength: 1
+    ResearchSource:
+      type: object
+      required:
+        - title
+        - url
+      properties:
+        title:
+          type: string
+        url:
+          type: string
+    ResearchSummary:
+      type: object
+      required:
+        - id
+        - query
+        - createdAt
+      properties:
+        id:
+          type: integer
+        query:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    ResearchResult:
+      type: object
+      required:
+        - id
+        - query
+        - markdown
+        - sources
+        - createdAt
+      properties:
+        id:
+          type: integer
+        query:
+          type: string
+        markdown:
+          type: string
+        sources:
+          type: array
+          items:
+            $ref: "#/components/schemas/ResearchSource"
+        createdAt:
+          type: string
+          format: date-time
+
